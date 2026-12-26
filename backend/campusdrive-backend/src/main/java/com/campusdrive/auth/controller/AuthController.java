@@ -33,9 +33,9 @@ public class AuthController{
       @PostMapping("/login")
       public ResponseEntity<String> login(
               @Valid @RequestBody LoginRequest request){
-          authService.login(request);
+          String token = authService.login(request);
 
-          return ResponseEntity.ok("Login Successful1");
+          return ResponseEntity.ok(token);
       }
 
   }

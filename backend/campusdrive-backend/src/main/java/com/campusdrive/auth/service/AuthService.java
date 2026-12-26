@@ -5,8 +5,7 @@ import com.campusdrive.auth.entity.User;
 import com.campusdrive.auth.dto.LoginRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-
-
+import com.campusdrive.jwt.service.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -16,11 +15,14 @@ public class AuthService{
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public AuthService(UserRepository userRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
     public boolean isEmailRegistered(String email) {
         return userRepository.existsByEmail(email);
@@ -49,7 +51,7 @@ public class AuthService{
     }
 
 //    login check
-public void login(LoginRequest request) {
+public String login(LoginRequest request) {
 
     User user = userRepository.findByEmail(request.getEmail())
             .orElseThrow(() -> new ResponseStatusException(
@@ -66,5 +68,7 @@ public void login(LoginRequest request) {
                 "Invalid credentials"
         );
     }
+    return jwtService.generateToken(user.getEmail());
+
 }
 }

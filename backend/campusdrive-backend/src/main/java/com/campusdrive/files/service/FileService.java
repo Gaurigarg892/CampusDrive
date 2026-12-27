@@ -4,11 +4,13 @@ import com.campusdrive.auth.entity.User;
 import com.campusdrive.files.entity.FileEntity;
 import com.campusdrive.files.repository.FileRepository;
 import com.campusdrive.files.storage.StorageService;
+import com.campusdrive.sharing.repository.ShareLinkRepository;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
@@ -17,13 +19,16 @@ public class FileService {
 
     private final FileRepository fileRepository;
     private final StorageService storageService;
+    private final ShareLinkRepository shareLinkRepository;
 
     public FileService(
             FileRepository fileRepository,
-            StorageService storageService
+            StorageService storageService,
+            ShareLinkRepository shareLinkRepository
     ) {
         this.fileRepository = fileRepository;
         this.storageService = storageService;
+        this.shareLinkRepository = shareLinkRepository;
     }
 
     public FileEntity upload(MultipartFile file, User owner) {
@@ -31,7 +36,6 @@ public class FileService {
         String storageKey = storageService.upload(file);
 
         FileEntity entity = new FileEntity();
-
         entity.setFileName(file.getOriginalFilename());
         entity.setContentType(file.getContentType());
         entity.setSize(file.getSize());
@@ -44,12 +48,10 @@ public class FileService {
     public FileEntity getOwnedFile(Long fileId, User owner) {
 
         return fileRepository.findByIdAndOwner(fileId, owner)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "File not found"
-                        )
-                );
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "File not found"
+                ));
     }
 
     public byte[] download(FileEntity file) {
@@ -60,12 +62,16 @@ public class FileService {
         return fileRepository.findByOwner(owner);
     }
 
+    @Transactional
     public void deleteFile(Long fileId, User owner) {
 
         FileEntity file = getOwnedFile(fileId, owner);
 
-        storageService.delete(file.getStorageKey());
+        shareLinkRepository.deleteByFile(file);
 
         fileRepository.delete(file);
+        fileRepository.flush();
+
+        storageService.delete(file.getStorageKey());
     }
 }

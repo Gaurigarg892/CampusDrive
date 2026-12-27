@@ -1,5 +1,6 @@
 package com.campusdrive.files.service;
 
+import com.campusdrive.activity.service.ActivityLogService;
 import com.campusdrive.auth.entity.User;
 import com.campusdrive.files.entity.FileEntity;
 import com.campusdrive.files.repository.FileRepository;
@@ -20,17 +21,21 @@ public class FileService {
     private final FileRepository fileRepository;
     private final StorageService storageService;
     private final ShareLinkRepository shareLinkRepository;
+    private final ActivityLogService activityLogService;
 
     public FileService(
             FileRepository fileRepository,
             StorageService storageService,
-            ShareLinkRepository shareLinkRepository
+            ShareLinkRepository shareLinkRepository,
+            ActivityLogService activityLogService
     ) {
         this.fileRepository = fileRepository;
         this.storageService = storageService;
         this.shareLinkRepository = shareLinkRepository;
+        this.activityLogService = activityLogService;
     }
 
+    @Transactional
     public FileEntity upload(MultipartFile file, User owner) {
 
         String storageKey = storageService.upload(file);
@@ -42,7 +47,15 @@ public class FileService {
         entity.setStorageKey(storageKey);
         entity.setOwner(owner);
 
-        return fileRepository.save(entity);
+        FileEntity savedFile = fileRepository.save(entity);
+
+        activityLogService.log(
+                owner,
+                "FILE_UPLOADED",
+                savedFile.getFileName()
+        );
+
+        return savedFile;
     }
 
     public FileEntity getOwnedFile(Long fileId, User owner) {
@@ -56,6 +69,22 @@ public class FileService {
 
     public byte[] download(FileEntity file) {
         return storageService.download(file.getStorageKey());
+    }
+
+    @Transactional
+    public byte[] downloadOwned(Long fileId, User owner) {
+
+        FileEntity file = getOwnedFile(fileId, owner);
+
+        byte[] content = download(file);
+
+        activityLogService.log(
+                owner,
+                "FILE_DOWNLOADED",
+                file.getFileName()
+        );
+
+        return content;
     }
 
     public List<FileEntity> getMyFiles(User owner) {
@@ -73,5 +102,11 @@ public class FileService {
         fileRepository.flush();
 
         storageService.delete(file.getStorageKey());
+
+        activityLogService.log(
+                owner,
+                "FILE_DELETED",
+                file.getFileName()
+        );
     }
 }

@@ -48,7 +48,7 @@ public class FileController {
     ) {
         FileEntity file = fileService.getOwnedFile(fileId, user);
 
-        byte[] data = fileService.download(file);
+        byte[] data = fileService.downloadOwned(fileId, user);
 
         return ResponseEntity.ok()
                 .header(

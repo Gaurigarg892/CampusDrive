@@ -4,8 +4,12 @@ import com.campusdrive.auth.entity.User;
 import com.campusdrive.files.entity.FileEntity;
 import com.campusdrive.files.repository.FileRepository;
 import com.campusdrive.files.storage.StorageService;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+
 import java.util.List;
 
 @Service
@@ -36,20 +40,32 @@ public class FileService {
 
         return fileRepository.save(entity);
     }
+
     public FileEntity getOwnedFile(Long fileId, User owner) {
 
         return fileRepository.findByIdAndOwner(fileId, owner)
                 .orElseThrow(() ->
-                        new org.springframework.web.server.ResponseStatusException(
-                                org.springframework.http.HttpStatus.NOT_FOUND,
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
                                 "File not found"
                         )
                 );
     }
+
     public byte[] download(FileEntity file) {
         return storageService.download(file.getStorageKey());
     }
+
     public List<FileEntity> getMyFiles(User owner) {
         return fileRepository.findByOwner(owner);
+    }
+
+    public void deleteFile(Long fileId, User owner) {
+
+        FileEntity file = getOwnedFile(fileId, owner);
+
+        storageService.delete(file.getStorageKey());
+
+        fileRepository.delete(file);
     }
 }

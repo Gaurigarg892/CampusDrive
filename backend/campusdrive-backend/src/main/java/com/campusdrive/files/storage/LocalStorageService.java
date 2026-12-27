@@ -20,7 +20,10 @@ public class LocalStorageService implements StorageService {
 
             String storageKey = UUID.randomUUID().toString();
 
-            Files.copy(file.getInputStream(), root.resolve(storageKey));
+            Files.copy(
+                    file.getInputStream(),
+                    root.resolve(storageKey)
+            );
 
             return storageKey;
 
@@ -33,8 +36,19 @@ public class LocalStorageService implements StorageService {
     public byte[] download(String storageKey) {
         try {
             return Files.readAllBytes(root.resolve(storageKey));
+
         } catch (IOException e) {
             throw new RuntimeException("File download failed", e);
+        }
+    }
+
+    @Override
+    public void delete(String storageKey) {
+        try {
+            Files.deleteIfExists(root.resolve(storageKey));
+
+        } catch (IOException e) {
+            throw new RuntimeException("File deletion failed", e);
         }
     }
 }

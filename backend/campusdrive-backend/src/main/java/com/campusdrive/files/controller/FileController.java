@@ -76,5 +76,15 @@ public class FileController {
                 .toList();
 
         return ResponseEntity.ok(files);
+
+    }
+    @DeleteMapping("/{fileId}")
+    public ResponseEntity<Void> deleteFile(
+            @PathVariable Long fileId,
+            @AuthenticationPrincipal User user) {
+
+        fileService.deleteFile(fileId, user);
+
+        return ResponseEntity.noContent().build();
     }
 }

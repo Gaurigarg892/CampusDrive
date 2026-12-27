@@ -4,6 +4,9 @@ import com.campusdrive.auth.enums.AccountStatus;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
+import com.campusdrive.auth.enums.Role;
 
 @Entity
 @Table(name = "users")
@@ -28,6 +31,10 @@ public class User {
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable= false)
+    private Role role;
 
     public User() {
     }
@@ -80,5 +87,12 @@ public class User {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public void setRole(Role role){
+        this.role = role;
+    }
+    public Role getRole(){
+        return role;
     }
 }

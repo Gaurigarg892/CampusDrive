@@ -8,6 +8,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.campusdrive.jwt.service.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.campusdrive.auth.enums.Role;
 
 
 @Service
@@ -45,6 +46,7 @@ public class AuthService{
             request.getEmail(),
             hashedPassword
         );
+        user.setRole(Role.STUDENT);
         userRepository.save(user);
 
 

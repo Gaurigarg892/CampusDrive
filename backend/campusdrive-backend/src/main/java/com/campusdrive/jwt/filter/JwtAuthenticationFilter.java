@@ -3,11 +3,13 @@ package com.campusdrive.jwt.filter;
 import com.campusdrive.auth.entity.User;
 import com.campusdrive.auth.repository.UserRepository;
 import com.campusdrive.jwt.service.JwtService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -48,25 +50,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String email = jwtService.extractEmail(token);
 
-            User user = userRepository.findByEmail(email).orElse(null);
+            User user = userRepository.findByEmail(email)
+                    .orElse(null);
 
             if (user != null
                     && jwtService.isTokenValid(token, user.getEmail())
-                    && SecurityContextHolder.getContext().getAuthentication() == null) {
+                    && SecurityContextHolder.getContext()
+                    .getAuthentication() == null) {
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 user,
                                 null,
-                                List.of()
+                                List.of(
+                                        new SimpleGrantedAuthority(
+                                                "ROLE_" + user.getRole().name()
+                                        )
+                                )
                         );
 
                 SecurityContextHolder.getContext()
                         .setAuthentication(authentication);
             }
-        } catch (io.jsonwebtoken.JwtException
-                 | IllegalArgumentException ignored) {
-            // Invalid or expired JWT: continue without authentication.
+
+        } catch (JwtException | IllegalArgumentException ignored) {
+            // Invalid or expired token remains unauthenticated.
         }
 
         filterChain.doFilter(request, response);
